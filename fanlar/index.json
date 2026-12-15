@@ -18,10 +18,10 @@
     "ready": true
   },
   {
-    "id": "fan4",
-    "name": "4-fan",
-    "total": 0,
-    "ready": false
+    "id": "preklinik",
+    "name": "Preklinik restorativ stomatologiya",
+    "total": 450,
+    "ready": true
   },
   {
     "id": "fan5",
