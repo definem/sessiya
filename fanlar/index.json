@@ -19,15 +19,15 @@
   },
   {
     "id": "preklinik",
-    "name": "Preclinic r.d",
+    "name": "Preklinik r.d.",
     "total": 450,
     "ready": true
   },
   {
-    "id": "fan5",
-    "name": "5-fan",
-    "total": 0,
-    "ready": false
+    "id": "tarix",
+    "name": "Tarix",
+    "total": 455,
+    "ready": true
   },
   {
     "id": "fan6",
