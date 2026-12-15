@@ -1,0 +1,56 @@
+[
+  {
+    "id": "lotin",
+    "name": "Lotin tili",
+    "total": 450,
+    "ready": true
+  },
+  {
+    "id": "fan2",
+    "name": "2-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan3",
+    "name": "3-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan4",
+    "name": "4-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan5",
+    "name": "5-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan6",
+    "name": "6-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan7",
+    "name": "7-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan8",
+    "name": "8-fan",
+    "total": 0,
+    "ready": false
+  },
+  {
+    "id": "fan9",
+    "name": "9-fan",
+    "total": 0,
+    "ready": false
+  }
+]
