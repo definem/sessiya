@@ -12,10 +12,10 @@
     "ready": true
   },
   {
-    "id": "fan3",
-    "name": "3-fan",
-    "total": 0,
-    "ready": false
+    "id": "anatomiya",
+    "name": "Anatomiya",
+    "total": 309,
+    "ready": true
   },
   {
     "id": "fan4",
