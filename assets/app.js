@@ -118,6 +118,11 @@ function priority(list) {
 const pctS = x => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
 const chipFor = a => a.exam && a.left > 0 ? `<span class="chip ${a.level}">${esc(fmtLeft(a.left))}</span>` : `<span class="chip grey">${esc(a.short || '—')}</span>`;
 
+const TOOTH = 'M20 8c-8 0-13 6-13 15 0 7 3 12 5 19 2 7 3 14 8 14 4 0 4-9 6-14 1-3 3-3 4 0 2 5 2 14 6 14 5 0 6-7 8-14 2-7 5-12 5-19 0-9-5-15-13-15-5 0-8 2-10 2s-4-2-8-2z';
+function toothSVG(p) {
+  const y = 62 - 58 * Math.min(1, Math.max(0, p));
+  return `<svg class="tooth" viewBox="0 0 64 64" aria-label="Tayyorlik ${Math.round(p * 100)}%"><defs><clipPath id="tc"><rect x="0" y="${y.toFixed(1)}" width="64" height="64"/></clipPath></defs><path class="b" d="${TOOTH}"/><path class="f" d="${TOOTH}" clip-path="url(#tc)"/><path class="o" d="${TOOTH}"/></svg>`;
+}
 /* ---------- ko'rinishlar ---------- */
 function visible() { return SOLO ? SUBJECTS.filter(s => s.id === SOLO) : SUBJECTS; }
 
@@ -153,7 +158,7 @@ async function viewSubject(id) {
   const a = analyse(sb), s = st(id);
   const mis = mistakesOf(id).length, seen = Object.keys(s.q).length;
   const active = s.active;
-  let h = `${SOLO ? '' : '<a href="#/" class="small">← Barcha fanlar</a>'}<h1>${esc(a.name)}</h1>`;
+  let h = `${SOLO ? '' : '<a href="#/" class="small">← Barcha fanlar</a>'}<div class="hero" style="margin-top:10px">${toothSVG(a.mastery)}<div><h1>${esc(a.name)}</h1><div class="small">Tayyorlik ${pctS(a.mastery)}</div></div></div>`;
   h += `<div class="alert ${a.level === 'grey' ? 'info' : a.level}"><b>${esc(a.short || 'Maslahat')}${a.exam ? ' · ' + esc(fmtDate(a.exam)) : ''}</b>${esc(a.msg)}</div>`;
   h += `<div class="stats">
     <div class="stat"><b>${pctS(a.mastery)}</b><span>Tayyorlik</span></div>
@@ -308,6 +313,12 @@ function viewSetup() {
 function viewSettings() {
   let h = `<h1>Sozlamalar</h1><p class="sub">Natijalaringiz faqat shu brauzerda saqlanadi — boshqa hech kim ko‘rmaydi.</p>
     <div class="btns"><a class="btn" href="#/setup">Imtihon sanalari va fan nomlari</a></div>
+    <h2>Ko‘rinish</h2><div class="card"><div class="small" style="margin-bottom:8px">Rang mavzusi</div>
+    <div class="seg" style="margin-bottom:14px">${[['auto','Avto'],['light','Yorug‘'],['dark','Qorong‘i']].map(([k,l]) => `<button class="btn ${(S.theme||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="small" style="margin-bottom:8px">Matn o‘lchami</div>
+    <div class="seg">${[[0,'Oddiy'],[1,'Katta'],[2,'Juda katta']].map(([k,l]) => `<button class="btn ${(S.fs||0)===k?'on':''}" data-act="fs" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="small" style="margin:14px 0 8px">Qor effekti</div>
+    <div class="seg">${[[true,'Qor yog‘sin'],[false,'O‘chiq']].map(([k,l]) => `<button class="btn ${(S.snow!==false)===k?'on':''}" data-act="snow" data-v="${k}">${l}</button>`).join('')}</div></div>
     <h2>Zaxira nusxa</h2><div class="card"><p class="small" style="margin-top:0">Telefondagi natijani kompyuterga o‘tkazish yoki brauzer tozalanganda yo‘qolmasligi uchun faylga saqlab qo‘ying.</p>
     <div class="btns two"><button class="btn" data-act="export">Yuklab olish</button><button class="btn" data-act="import">Tiklash</button></div>
     <input type="file" id="file" accept="application/json,.json" hidden></div>
@@ -343,6 +354,9 @@ document.addEventListener('click', e => {
   if (act === 'ans') answer(id, +t.dataset.o);
   else if (act === 'next') next(id);
   else if (act === 'exit') { if (confirm('Testdan chiqasizmi? Keyin davom ettirishingiz mumkin.')) location.hash = '#/fan/' + id; }
+  else if (act === 'theme') { S.theme = t.dataset.v; save(); applyLook(); viewSettings(); }
+  else if (act === 'snow') { S.snow = t.dataset.v === 'true'; save(); applyLook(); viewSettings(); }
+  else if (act === 'fs') { S.fs = +t.dataset.v; save(); applyLook(); viewSettings(); }
   else if (act === 'setupdone') { S.setupDone = true; save(); location.hash = '#/'; }
   else if (act === 'setupskip') { S.setupDone = true; save(); location.hash = '#/'; }
   else if (act === 'export') {
@@ -377,11 +391,52 @@ window.addEventListener('hashchange', route);
 // qolgan vaqt har daqiqada yangilanadi (testda emas)
 setInterval(() => { if (/^(#\/?)?$|^#\/(fan|stat)/.test(location.hash) && document.activeElement.tagName !== 'INPUT') route(); }, 60000);
 
+/* ❄ yog'ayotgan qor (fon) */
+function snowfall() {
+  if (document.getElementById('snowfall') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const c = document.createElement('canvas'); c.id = 'snowfall'; document.body.prepend(c);
+  const x = c.getContext('2d'); let W, H, F = [], dpr = Math.min(devicePixelRatio || 1, 2);
+  const mk = (top) => ({ x: Math.random() * W, y: top ? -10 : Math.random() * H, r: .8 + Math.random() * 2.4, v: .25 + Math.random() * .7, a: Math.random() * 6.28, s: .004 + Math.random() * .01 });
+  const size = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.min(70, Math.round(W / 16)); while (F.length < n) F.push(mk(false)); F.length = n; };
+  size(); addEventListener('resize', size);
+  const col = () => getComputedStyle(document.documentElement).getPropertyValue('--snow').trim() || '#fff';
+  let fill = col(), tick = 0;
+  (function loop() {
+    if (!document.hidden && !document.body.classList.contains('nosnow')) {
+      if (++tick % 120 === 0) fill = col();
+      x.clearRect(0, 0, W, H);
+      for (const f of F) {
+        f.y += f.v; f.a += f.s; f.x += Math.sin(f.a) * .35;
+        if (f.y > H + 6) Object.assign(f, mk(true));
+        x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283);
+        x.fillStyle = fill; x.globalAlpha = .9; x.fill();
+        x.lineWidth = .6; x.strokeStyle = 'rgba(96,140,140,.22)'; x.stroke();
+      }
+    }
+    requestAnimationFrame(loop);
+  })();
+}
+/* telefonda bosilganda qor to'kiladi, bir necha soniyadan keyin yana yig'iladi */
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const el = e.target.closest('.card,.btn,.stat,.alert,.opt'); if (!el) return;
+  el.classList.add('shed'); clearTimeout(el._sh); el._sh = setTimeout(() => el.classList.remove('shed'), 4500);
+}, { passive: true });
+
+function applyLook() {
+  document.body.classList.toggle('nosnow', S.snow === false);
+  const r = document.documentElement;
+  if (S.theme === 'light' || S.theme === 'dark') r.dataset.theme = S.theme; else delete r.dataset.theme;
+  r.style.fontSize = ['100%', '112%', '125%'][S.fs || 0];
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = getComputedStyle(r).getPropertyValue('--bg').trim() || '#f2f6f4';
+}
 /* ---------- boshlanish ---------- */
 (async () => {
   try {
     const r = await fetch('fanlar/index.json'); SUBJECTS = await r.json();
   } catch (e) { $app.innerHTML = '<div class="alert red"><b>Fanlar ro‘yxati yuklanmadi</b>Saytni oddiy fayl sifatida emas, server orqali oching (Vercel yoki <code>npx serve</code>).</div>'; return; }
+  applyLook(); snowfall();
   if (!location.hash && !S.setupDone && !Object.keys(S.exams).length) location.hash = '#/setup';
   route();
 })();
