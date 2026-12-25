@@ -6,28 +6,28 @@
     "ready": true
   },
   {
-    "id": "fan2",
-    "name": "2-fan",
-    "total": 0,
-    "ready": false
+    "id": "kimyo",
+    "name": "Tibbiy kimyo",
+    "total": 414,
+    "ready": true
   },
   {
-    "id": "fan3",
-    "name": "3-fan",
-    "total": 0,
-    "ready": false
+    "id": "anatomiya",
+    "name": "Anatomiya",
+    "total": 309,
+    "ready": true
   },
   {
-    "id": "fan4",
-    "name": "4-fan",
-    "total": 0,
-    "ready": false
+    "id": "preklinik",
+    "name": "Preklinik r.d.",
+    "total": 450,
+    "ready": true
   },
   {
-    "id": "fan5",
-    "name": "5-fan",
-    "total": 0,
-    "ready": false
+    "id": "tarix",
+    "name": "Tarix",
+    "total": 455,
+    "ready": true
   },
   {
     "id": "fan6",
