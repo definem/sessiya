@@ -116,7 +116,7 @@ function priority(list) {
   return list.filter(a => a.level === 'red' || a.level === 'yellow').sort((a, b) => levelRank[a.level] - levelRank[b.level] || b.score - a.score);
 }
 const pctS = x => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
-const chipFor = a => a.exam && a.left > 0 ? `<span class="chip ${a.level}">${esc(fmtLeft(a.left))}</span>` : `<span class="chip grey">${esc(a.short || '—')}</span>`;
+const chipFor = a => a.exam && a.left > 0 ? `<span class="chip ${a.level}" data-x="${a.id}">${esc(fmtLeft(a.left))}</span>` : `<span class="chip grey">${esc(a.short || '—')}</span>`;
 
 const TOOTH = 'M20 8c-8 0-13 6-13 15 0 7 3 12 5 19 2 7 3 14 8 14 4 0 4-9 6-14 1-3 3-3 4 0 2 5 2 14 6 14 5 0 6-7 8-14 2-7 5-12 5-19 0-9-5-15-13-15-5 0-8 2-10 2s-4-2-8-2z';
 function toothSVG(p) {
@@ -389,7 +389,7 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', route);
 // qolgan vaqt har daqiqada yangilanadi (testda emas)
-setInterval(() => { if (/^(#\/?)?$|^#\/(fan|stat)/.test(location.hash) && document.activeElement.tagName !== 'INPUT') route(); }, 60000);
+setInterval(() => { document.querySelectorAll('.chip[data-x]').forEach(c => { const sb = subj(c.dataset.x); if (!sb) return; const a = analyse(sb); if (a.exam && a.left > 0) c.textContent = fmtLeft(a.left); else route(); }); }, 60000);
 
 /* ❄ yog'ayotgan qor (fon) */
 function snowfall() {
@@ -410,18 +410,87 @@ function snowfall() {
         if (f.y > H + 6) Object.assign(f, mk(true));
         x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283);
         x.fillStyle = fill; x.globalAlpha = .9; x.fill();
-        x.lineWidth = .6; x.strokeStyle = 'rgba(96,140,140,.22)'; x.stroke();
+        x.lineWidth = .6; x.strokeStyle = 'rgba(140,110,80,.22)'; x.stroke();
       }
     }
     requestAnimationFrame(loop);
   })();
 }
-/* telefonda bosilganda qor to'kiladi, bir necha soniyadan keyin yana yig'iladi */
+/* ❄ elementlar ustidagi qor: har biri o'ziga xos shaklda, sekin yig'iladi, tegilganda bo'laklab tushadi */
+const SNOW_SEL = '.card:not(.off),.btn,.stat,.alert,.opt';
+const SNOW_SKIP = '.foot .btn,.tbar .x,.seg .btn';
+const snowMem = new Map();
+const hashStr = t => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function capURL(w, r) {
+  const H = 24, B = 29;                              // balandlik, tagi element ichiga kiradi
+  const x0 = 4 + r() * 14, x1 = w - 4 - r() * 14;
+  const pts = [[x0, H + 1]];
+  let x = x0 + 10 + r() * 10;
+  while (x < x1 - 10) {
+    const t = (x - x0) / (x1 - x0), taper = Math.pow(Math.sin(Math.PI * t), .6);
+    const big = r() < .22 ? 1.5 : 1;                 // ba'zi joylarda qalinroq uyum
+    pts.push([x, H - (4 + r() * 15 * big) * taper]);
+    x += 11 + r() * 26;
+  }
+  pts.push([x1, H + 1]);
+  let d = `M${pts[0][0].toFixed(1)},${B}L${pts[0][0].toFixed(1)},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {            // Catmull-Rom -> Bezier (silliq to'lqin)
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  d += `L${x1.toFixed(1)},${B}Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${B}" viewBox="0 0 ${w} ${B}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#efe3d3"/></linearGradient></defs><path d="${d}" fill="url(#g)"/></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+const snowNow = m => Math.min(1, m.f0 + (Date.now() - m.t0) / 45000 * (1 - m.f0));
+function attachSnow() {
+  let i = 0;
+  $app.querySelectorAll(SNOW_SEL).forEach(el => {
+    if (el.classList.contains('sn') || el.matches(SNOW_SKIP) || el.offsetWidth < 50) return;
+    const key = location.hash + '#' + (i++), r = rng(hashStr(key));
+    el.style.setProperty('--cap', `url("${capURL(el.offsetWidth, r)}")`);
+    const m = snowMem.get(key) || { f0: .6, t0: Date.now() }, f = snowNow(m);
+    snowMem.set(key, m); el._m = m;
+    el.style.setProperty('--s', f.toFixed(2)); el.style.setProperty('--d', ((1 - f) * 45).toFixed(1) + 's');
+    el.classList.add('sn', 'start');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('start')));
+  });
+}
+function burst(el, f) {
+  const R = el.getBoundingClientRect(), n = Math.round(5 + 11 * f);
+  for (let k = 0; k < n; k++) {
+    const d = document.createElement('i'), s = 4 + Math.random() * 11 * (.6 + f * .5), q = () => 40 + Math.random() * 20;
+    d.className = 'flk';
+    d.style.cssText = `left:${R.left + 8 + Math.random() * Math.max(10, R.width - 16)}px;top:${R.top - 6 - Math.random() * 8}px;width:${s}px;height:${s * (.7 + Math.random() * .3)}px;border-radius:${q()}% ${q()}% ${q() + 8}% ${q() + 8}%`;
+    document.body.appendChild(d);
+    const dy = 60 + Math.random() * 140, dx = (Math.random() - .5) * 50, rot = (Math.random() - .5) * 140;
+    d.animate([
+      { transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * .35}px,${dy * .3}px) rotate(${rot * .4}deg) scale(1)`, opacity: 1, offset: .5 },
+      { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.5)`, opacity: 0 }
+    ], { duration: 600 + Math.random() * 800, delay: Math.random() * 280, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }).onfinish = () => d.remove();
+  }
+}
+function shed(el) {
+  if (!el.classList.contains('sn') || el._busy || document.body.classList.contains('nosnow')) return;
+  const f = snowNow(el._m); if (f < .3) return;
+  el._busy = true; el.classList.add('shed'); burst(el, f);
+  setTimeout(() => {                                    // qor shundan keyin asta-sekin qayta yig'iladi
+    el._m.f0 = .04; el._m.t0 = Date.now();
+    el.style.setProperty('--d', '45s'); el.classList.remove('shed'); el._busy = false;
+  }, 1500);
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest(SNOW_SEL); if (el && !el.contains(e.relatedTarget)) shed(el);
+});
 document.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return;
-  const el = e.target.closest('.card,.btn,.stat,.alert,.opt'); if (!el) return;
-  el.classList.add('shed'); clearTimeout(el._sh); el._sh = setTimeout(() => el.classList.remove('shed'), 4500);
+  const el = e.target.closest(SNOW_SEL); if (el) shed(el);
 }, { passive: true });
+let snowQ = 0;
+new MutationObserver(() => { cancelAnimationFrame(snowQ); snowQ = requestAnimationFrame(attachSnow); }).observe($app, { childList: true, subtree: true });
 
 function applyLook() {
   document.body.classList.toggle('nosnow', S.snow === false);
@@ -429,7 +498,7 @@ function applyLook() {
   if (S.theme === 'light' || S.theme === 'dark') r.dataset.theme = S.theme; else delete r.dataset.theme;
   r.style.fontSize = ['100%', '112%', '125%'][S.fs || 0];
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = getComputedStyle(r).getPropertyValue('--bg').trim() || '#f2f6f4';
+  if (m) m.content = getComputedStyle(r).getPropertyValue('--bg').trim() || '#f7f0e6';
 }
 /* ---------- boshlanish ---------- */
 (async () => {
