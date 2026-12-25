@@ -490,7 +490,7 @@ function attachSnow(root = $app, prefix = location.hash) {
   });
 }
 function burst(el, f) {
-  const R = el.getBoundingClientRect(), n = Math.round(5 + 11 * f);
+  const R = el.getBoundingClientRect(), n = Math.max(2, Math.round(2 + 14 * f));
   for (let k = 0; k < n; k++) {
     const d = document.createElement('i'), s = 4 + Math.random() * 11 * (.6 + f * .5), q = () => 40 + Math.random() * 20;
     d.className = 'flk';
@@ -506,7 +506,7 @@ function burst(el, f) {
 }
 function shed(el) {
   if (!el.classList.contains('sn') || el._busy || document.body.classList.contains('nosnow')) return;
-  const f = snowNow(el._m); if (f < .3) return;
+  const f = snowNow(el._m);                              // qancha yig'ilgan bo'lsa ham tushadi
   el._busy = true; el.classList.add('shed'); burst(el, f);
   setTimeout(() => {                                    // qor shundan keyin asta-sekin qayta yig'iladi
     el._m.f0 = .04; el._m.t0 = Date.now();
