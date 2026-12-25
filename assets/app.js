@@ -391,27 +391,56 @@ window.addEventListener('hashchange', route);
 // qolgan vaqt har daqiqada yangilanadi (testda emas)
 setInterval(() => { document.querySelectorAll('.chip[data-x]').forEach(c => { const sb = subj(c.dataset.x); if (!sb) return; const a = analyse(sb); if (a.exam && a.left > 0) c.textContent = fmtLeft(a.left); else route(); }); }, 60000);
 
-/* ❄ yog'ayotgan qor (fon) */
+/* ❄ yog'ayotgan qor (fon): har xil shakldagi qor parchalari (kristallar) */
+function flakeSprite(type, r, dpr) {
+  const S = Math.ceil((r + 3) * 2 * dpr), c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(S / 2 / dpr, S / 2 / dpr);
+  g.lineCap = g.lineJoin = 'round';
+  const lw = Math.max(1, r * .17);
+  const arm = () => {
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r);
+    const pair = (f, b) => { const y = -r * f; g.moveTo(0, y); g.lineTo(-b, y - b); g.moveTo(0, y); g.lineTo(b, y - b); };
+    if (type === 0) { pair(.42, r * .3); pair(.7, r * .22); }                       // shoxli dendrit
+    else if (type === 1) { pair(.72, r * .3); }                                      // uchida vilka
+    else if (type === 2) { pair(.28, r * .2); pair(.5, r * .24); pair(.74, r * .18); } // paporotnik
+    else if (type === 3) { for (const f of [.5, .8]) { const y = -r * f, w = r * .17; g.moveTo(-w, y); g.lineTo(w, y); } } // ko'ndalang chiziqchalar
+    else if (type === 4) { const y = -r * .78, w = r * .22; g.moveTo(-w, y + w * .3); g.lineTo(0, -r); g.lineTo(w, y + w * .3); } // o'q uchi
+    else { pair(.55, r * .26); }
+    g.stroke();
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    g.strokeStyle = pass ? '#fff' : 'rgba(125,92,60,.45)'; g.lineWidth = pass ? lw : lw + 1.6;
+    for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); arm(); g.restore(); }
+    if (type >= 5 || type === 3) {                                                   // olti burchakli halqa
+      g.beginPath(); for (let j = 0; j < 6; j++) { const t = j * Math.PI / 3, k = type === 3 ? .34 : .42; g.lineTo(Math.sin(t) * r * k, -Math.cos(t) * r * k); } g.closePath(); g.stroke();
+    }
+  }
+  return c;
+}
 function snowfall() {
   if (document.getElementById('snowfall') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const c = document.createElement('canvas'); c.id = 'snowfall'; document.body.prepend(c);
-  const x = c.getContext('2d'); let W, H, F = [], dpr = Math.min(devicePixelRatio || 1, 2);
-  const mk = (top) => ({ x: Math.random() * W, y: top ? -10 : Math.random() * H, r: .8 + Math.random() * 2.4, v: .25 + Math.random() * .7, a: Math.random() * 6.28, s: .004 + Math.random() * .01 });
-  const size = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.min(70, Math.round(W / 16)); while (F.length < n) F.push(mk(false)); F.length = n; };
+  const x = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+  const SIZES = [4.5, 6, 8, 10, 12.5], TYPES = 6;
+  const spr = SIZES.map(r => Array.from({ length: TYPES }, (_, t) => flakeSprite(t, r, dpr)));
+  let W, H, F = [];
+  const mk = top => {
+    const b = Math.random() < .5 ? (Math.random() * 2 | 0) : (Math.random() * SIZES.length | 0);   // kichiklari ko'proq
+    return { x: Math.random() * W, y: top ? -20 : Math.random() * H, b, t: Math.random() * TYPES | 0, a: Math.random() * 6.28,
+      w: (Math.random() - .5) * .02, v: .3 + b * .16 + Math.random() * .35, ph: Math.random() * 6.28, sw: .006 + Math.random() * .012, al: .6 + b * .08 };
+  };
+  const size = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.min(60, Math.round(W / 18)); while (F.length < n) F.push(mk(false)); F.length = n; };
   size(); addEventListener('resize', size);
-  const col = () => getComputedStyle(document.documentElement).getPropertyValue('--snow').trim() || '#fff';
-  let fill = col(), tick = 0;
   (function loop() {
     if (!document.hidden && !document.body.classList.contains('nosnow')) {
-      if (++tick % 120 === 0) fill = col();
       x.clearRect(0, 0, W, H);
       for (const f of F) {
-        f.y += f.v; f.a += f.s; f.x += Math.sin(f.a) * .35;
-        if (f.y > H + 6) Object.assign(f, mk(true));
-        x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283);
-        x.fillStyle = fill; x.globalAlpha = .9; x.fill();
-        x.lineWidth = .6; x.strokeStyle = 'rgba(140,110,80,.22)'; x.stroke();
+        f.y += f.v; f.a += f.w; f.ph += f.sw; f.x += Math.sin(f.ph) * .45;
+        if (f.y > H + 20) Object.assign(f, mk(true));
+        const s = spr[f.b][f.t], d = s.width / dpr;
+        x.globalAlpha = f.al; x.save(); x.translate(f.x, f.y); x.rotate(f.a); x.drawImage(s, -d / 2, -d / 2, d, d); x.restore();
       }
+      x.globalAlpha = 1;
     }
     requestAnimationFrame(loop);
   })();
