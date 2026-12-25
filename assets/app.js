@@ -150,7 +150,7 @@ function viewHome() {
 
 function examForm(id) {
   const v = S.exams[id] || '';
-  return `<label class="f">Imtihon sanasi va vaqti<input type="datetime-local" data-exam="${id}" value="${esc(v)}"></label>`;
+  return `<label class="f">Imtihon sanasi va vaqti<span class="inw"><input type="datetime-local" data-exam="${id}" value="${esc(v)}"></span></label>`;
 }
 
 async function viewSubject(id) {
@@ -304,7 +304,7 @@ function viewStat() {
 function viewSetup() {
   let h = `<h1>Imtihon sanalari</h1><p class="sub">Har bir fan imtihoni qachon va soat nechada? Shunga qarab qaysi fanga shoshilish kerakligini aytaman.</p><div class="setup">`;
   SUBJECTS.forEach(sb => {
-    h += `<div class="card"><label class="f">Fan nomi<input type="text" data-name="${sb.id}" value="${esc(nameOf(sb))}"></label>${examForm(sb.id)}</div>`;
+    h += `<div class="card"><label class="f">Fan nomi<span class="inw"><input type="text" data-name="${sb.id}" value="${esc(nameOf(sb))}"></span></label>${examForm(sb.id)}</div>`;
   });
   h += `</div><div class="btns"><button class="btn primary" data-act="setupdone">Saqlash</button><button class="btn" data-act="setupskip">Keyinroq</button></div>`;
   $app.innerHTML = h;
@@ -421,7 +421,7 @@ function snowfall() {
   if (document.getElementById('snowfall') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const c = document.createElement('canvas'); c.id = 'snowfall'; document.body.prepend(c);
   const x = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
-  const SIZES = [4.5, 6, 8, 10, 12.5], TYPES = 6;
+  const SIZES = [3.6, 4.8, 6.4, 8, 10], TYPES = 6;
   const spr = SIZES.map(r => Array.from({ length: TYPES }, (_, t) => flakeSprite(t, r, dpr)));
   let W, H, F = [];
   const mk = top => {
@@ -446,21 +446,22 @@ function snowfall() {
   })();
 }
 /* ❄ elementlar ustidagi qor: har biri o'ziga xos shaklda, sekin yig'iladi, tegilganda bo'laklab tushadi */
-const SNOW_SEL = '.card:not(.off),.btn,.stat,.alert,.opt';
+const SNOW_SEL = '.card:not(.off),.btn,.stat,.alert,.opt,.chip,.inw,nav a,.brand';
 const SNOW_SKIP = '.foot .btn,.tbar .x,.seg .btn';
 const snowMem = new Map();
 const hashStr = t => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-function capURL(w, r) {
-  const H = 24, B = 29;                              // balandlik, tagi element ichiga kiradi
-  const x0 = 4 + r() * 14, x1 = w - 4 - r() * 14;
+const capK = (w, h) => Math.min(1, Math.max(.45, Math.min(w / 300, h / 70)));   // kichik element — yupqaroq qor
+function capURL(w, r, k) {
+  const H = 24 * k, B = Math.round(29 * k);                              // balandlik, tagi element ichiga kiradi
+  const x0 = (4 + r() * 14) * k, x1 = w - (4 + r() * 14) * k;
   const pts = [[x0, H + 1]];
-  let x = x0 + 10 + r() * 10;
-  while (x < x1 - 10) {
+  let x = x0 + (10 + r() * 10) * k;
+  while (x < x1 - 10 * k) {
     const t = (x - x0) / (x1 - x0), taper = Math.pow(Math.sin(Math.PI * t), .6);
     const big = r() < .22 ? 1.5 : 1;                 // ba'zi joylarda qalinroq uyum
-    pts.push([x, H - (4 + r() * 15 * big) * taper]);
-    x += 11 + r() * 26;
+    pts.push([x, H - (4 + r() * 15 * big) * taper * k]);
+    x += (11 + r() * 26) * k;
   }
   pts.push([x1, H + 1]);
   let d = `M${pts[0][0].toFixed(1)},${B}L${pts[0][0].toFixed(1)},${pts[0][1]}`;
@@ -472,16 +473,18 @@ function capURL(w, r) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${B}" viewBox="0 0 ${w} ${B}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#efe3d3"/></linearGradient></defs><path d="${d}" fill="url(#g)"/></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
-const snowNow = m => Math.min(1, m.f0 + (Date.now() - m.t0) / 45000 * (1 - m.f0));
-function attachSnow() {
+const GROW = 20;                                   // soniya: qor to'liq yig'ilishi
+const snowNow = m => Math.min(1, m.f0 + (Date.now() - m.t0) / (GROW * 1000) * (1 - m.f0));
+function attachSnow(root = $app, prefix = location.hash) {
   let i = 0;
-  $app.querySelectorAll(SNOW_SEL).forEach(el => {
-    if (el.classList.contains('sn') || el.matches(SNOW_SKIP) || el.offsetWidth < 50) return;
-    const key = location.hash + '#' + (i++), r = rng(hashStr(key));
-    el.style.setProperty('--cap', `url("${capURL(el.offsetWidth, r)}")`);
+  root.querySelectorAll(SNOW_SEL).forEach(el => {
+    if (el.classList.contains('sn') || el.matches(SNOW_SKIP) || el.offsetWidth < 40) return;
+    const key = prefix + '#' + (i++), r = rng(hashStr(key)), w = el.offsetWidth, k = capK(w, el.offsetHeight), B = Math.round(29 * k);
+    el.style.setProperty('--cap', `url("${capURL(w, r, k)}")`);
+    el.style.setProperty('--chh', B + 'px'); el.style.setProperty('--ct', -(B - 5) + 'px');
     const m = snowMem.get(key) || { f0: .6, t0: Date.now() }, f = snowNow(m);
     snowMem.set(key, m); el._m = m;
-    el.style.setProperty('--s', f.toFixed(2)); el.style.setProperty('--d', ((1 - f) * 45).toFixed(1) + 's');
+    el.style.setProperty('--s', f.toFixed(2)); el.style.setProperty('--d', ((1 - f) * GROW).toFixed(1) + 's');
     el.classList.add('sn', 'start');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('start')));
   });
@@ -507,7 +510,7 @@ function shed(el) {
   el._busy = true; el.classList.add('shed'); burst(el, f);
   setTimeout(() => {                                    // qor shundan keyin asta-sekin qayta yig'iladi
     el._m.f0 = .04; el._m.t0 = Date.now();
-    el.style.setProperty('--d', '45s'); el.classList.remove('shed'); el._busy = false;
+    el.style.setProperty('--d', GROW + 's'); el.classList.remove('shed'); el._busy = false;
   }, 1500);
 }
 document.addEventListener('pointerover', e => {
@@ -519,7 +522,7 @@ document.addEventListener('pointerdown', e => {
   const el = e.target.closest(SNOW_SEL); if (el) shed(el);
 }, { passive: true });
 let snowQ = 0;
-new MutationObserver(() => { cancelAnimationFrame(snowQ); snowQ = requestAnimationFrame(attachSnow); }).observe($app, { childList: true, subtree: true });
+new MutationObserver(() => { cancelAnimationFrame(snowQ); snowQ = requestAnimationFrame(() => attachSnow()); }).observe($app, { childList: true, subtree: true });
 
 function applyLook() {
   document.body.classList.toggle('nosnow', S.snow === false);
@@ -534,7 +537,7 @@ function applyLook() {
   try {
     const r = await fetch('fanlar/index.json'); SUBJECTS = await r.json();
   } catch (e) { $app.innerHTML = '<div class="alert red"><b>Fanlar ro‘yxati yuklanmadi</b>Saytni oddiy fayl sifatida emas, server orqali oching (Vercel yoki <code>npx serve</code>).</div>'; return; }
-  applyLook(); snowfall();
+  applyLook(); snowfall(); attachSnow(document.querySelector('header.top'), 'hdr');
   if (!location.hash && !S.setupDone && !Object.keys(S.exams).length) location.hash = '#/setup';
   route();
 })();

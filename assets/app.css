@@ -134,14 +134,19 @@ main{position:relative;z-index:1}
 #snowfall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .sn{position:relative}
 .sn::before{
-  content:"";position:absolute;left:0;top:-24px;width:100%;height:29px;z-index:2;pointer-events:none;
+  content:"";position:absolute;left:0;top:var(--ct,-24px);width:100%;height:var(--chh,29px);z-index:2;pointer-events:none;
   background:var(--cap) center bottom/100% 100% no-repeat;
   transform-origin:50% 100%;transform:scaleY(1);
   filter:drop-shadow(0 1.5px 1px rgba(120,85,50,.28));
-  transition:transform var(--d,45s) cubic-bezier(.25,.55,.45,1);
+  transition:transform var(--d,20s) cubic-bezier(.25,.55,.45,1);
 }
 .sn.start::before{transform:scaleY(var(--s,.6));transition:none}
 .sn.shed::before{transform:scaleY(.03);transition:transform .22s ease-in}
 .nosnow .sn::before,.nosnow #snowfall,.nosnow .flk{display:none}
 .flk{position:fixed;z-index:60;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff,var(--snow-shade) 95%);box-shadow:0 1px 2px rgba(110,80,45,.25)}
 @media (prefers-reduced-motion:reduce){#snowfall{display:none}.sn::before{transition:none}}
+
+.inw{display:block}
+.inw input{display:block}
+.brand.sn::before{left:-2px;width:calc(100% + 4px)}
+nav a.sn{overflow:visible}
