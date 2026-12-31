@@ -144,13 +144,21 @@ function toothSVG(p) {
 /* ---------- ko'rinishlar ---------- */
 function visible() { return SOLO ? SUBJECTS.filter(s => s.id === SOLO) : SUBJECTS; }
 
+/* ---------- ism va salomlashuv ---------- */
+function renderHello() {
+  const el = document.getElementById('hello'); if (!el) return;
+  el.hidden = !S.name; el.textContent = S.name ? 'Xush kelibsiz, ' + S.name : '';
+}
+const nameBox = (title, withSkip) => `<div class="card namebox"><b>${title}</b><span class="inw"><input type="text" id="namein" maxlength="30" placeholder="Ismingiz" autocomplete="given-name" value="${esc(S.name || '')}"></span><button class="btn primary" data-act="savename">Saqlash</button>${withSkip ? '<button class="btn" data-act="skipname">Keyinroq</button>' : ''}</div>`;
+
 function viewHome() {
   const all = visible().map(analyse);
   const pri = priority(all).slice(0, 3);
   let h = `<h1>Sessiyaga tayyorgarlik</h1><p class="sub">${SOLO ? 'Alohida fan' : 'Fanni tanlang va test ishlang'}</p>`;
+  if (!S.name && !S.nameSkip) h += nameBox('Ismingiz nima?', true);
   if (!storageOK) h += `<div class="alert yellow"><b>Natijalar saqlanmaydi</b>Brauzeringiz xotirani bloklagan (maxfiy oyna bo‘lishi mumkin). Oddiy oynada oching.</div>`;
   if (!isFull()) h += `<div class="alert info"><b>${ACCESS.reason === 'expired' ? 'Kodingizning muddati tugagan' : 'Sinov rejimi'}</b>Har fandan ${ACCESS.trialN || 30} ta savol ochiq. To‘liq kirish — ${esc(CONFIG.price)}. <a href="#/kirish">Kod kiritish →</a></div>`;
-  if (!S.setupDone && !all.some(a => a.exam)) h += `<div class="alert info"><b>Avval imtihon sanalarini kiriting</b><a href="#/setup">Sanalarni kiritish →</a></div>`;
+  if (!S.setupDone && !all.some(a => a.exam) && Object.values(S.subj).some(x => x.hist && x.hist.length)) h += `<div class="alert info"><b>Avval imtihon sanalarini kiriting</b><a href="#/setup">Sanalarni kiritish →</a></div>`;
   if (pri.length) {
     h += `<h2 style="margin-top:6px">Bugun birinchi navbatda</h2>`;
     pri.forEach((a, i) => { h += `<div class="alert ${a.level}"><b>${i + 1}. ${esc(a.name)}</b>${esc(a.msg)} <a href="#/fan/${a.id}">Fanni ochish →</a></div>`; });
@@ -282,6 +290,7 @@ async function viewResult(id) {
   let h = `<h1>${esc(nameOf(subj(id)))}</h1><p class="sub">${L.mode === 'xato' ? 'Xatolar ustida ishlash' : 'Test'} natijasi</p>
     <div class="card"><div class="score">${L.c}<span class="small" style="font-size:22px"> / ${n}</span></div><p style="margin:6px 0 0"><b>${p}%</b> — ${msg}</p></div>
     <div class="btns two"><a class="btn primary" href="#/yangi/${id}/normal">Yana test</a><a class="btn" href="#/fan/${id}">Fan sahifasi</a></div>`;
+  if (!S.setupDone && !Object.keys(S.exams).length) h += `<div class="alert info" style="margin-top:12px"><b>Imtihon sanalarini kiriting</b>Qaysi fanga shoshilish kerakligini aytib turaman. <a href="#/setup">Sanalarni kiritish →</a></div>`;
   const wrong = L.ids.filter(x => L.ans[x] !== Qd.by[x].a);
   if (wrong.length) {
     h += `<h2>Xatolaringiz (${wrong.length})</h2>`;
@@ -363,6 +372,7 @@ function viewSettings() {
     <div class="seg">${[[0,'Oddiy'],[1,'Katta'],[2,'Juda katta']].map(([k,l]) => `<button class="btn ${(S.fs||0)===k?'on':''}" data-act="fs" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="small" style="margin:14px 0 8px">Qor effekti</div>
     <div class="seg">${[[true,'Qor yog‘sin'],[false,'O‘chiq']].map(([k,l]) => `<button class="btn ${(S.snow!==false)===k?'on':''}" data-act="snow" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <h2>Ismingiz</h2>${nameBox('Salomlashuvda ko‘rinadigan ism', false)}
     <h2>Zaxira nusxa</h2><div class="card"><p class="small" style="margin-top:0">Telefondagi natijani kompyuterga o‘tkazish yoki brauzer tozalanganda yo‘qolmasligi uchun faylga saqlab qo‘ying.</p>
     <div class="btns two"><button class="btn" data-act="export">Yuklab olish</button><button class="btn" data-act="import">Tiklash</button></div>
     <input type="file" id="file" accept="application/json,.json" hidden></div>
@@ -402,6 +412,8 @@ document.addEventListener('click', e => {
   else if (act === 'theme') { S.theme = t.dataset.v; save(); applyLook(); viewSettings(); }
   else if (act === 'snow') { S.snow = t.dataset.v === 'true'; save(); applyLook(); viewSettings(); }
   else if (act === 'fs') { S.fs = +t.dataset.v; save(); applyLook(); viewSettings(); }
+  else if (act === 'savename') { const v = (document.getElementById('namein').value || '').trim().slice(0, 30); if (!v) return; S.name = v; save(); renderHello(); route(); }
+  else if (act === 'skipname') { S.nameSkip = true; save(); route(); }
   else if (act === 'activate') activate();
   else if (act === 'copydev') { try { navigator.clipboard.writeText(devShow); t.textContent = 'Nusxalandi ✓'; } catch (_) {} }
   else if (act === 'setupdone') { S.setupDone = true; save(); location.hash = '#/'; }
@@ -428,6 +440,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'namein') { e.preventDefault(); document.querySelector('[data-act=savename]').click(); return; }
   if (!location.hash.startsWith('#/test/')) return;
   const id = location.hash.split('/')[2], A = st(id).active; if (!A || !QC[id]) return;
   const qid = A.ids[A.idx];
@@ -586,8 +599,7 @@ function applyLook() {
     try { CONFIG = { ...CONFIG, ...(await (await fetch('config.json', { cache: 'no-store' })).json()) }; } catch (e) {}
     await refreshAccess();
   } catch (e) { $app.innerHTML = '<div class="alert red"><b>Fanlar ro‘yxati yuklanmadi</b>Saytni oddiy fayl sifatida emas, server orqali oching (Vercel yoki <code>npx serve</code>).</div>'; return; }
-  applyLook(); snowfall(); attachSnow(document.querySelector('header.top'), 'hdr');
-  if (!location.hash && !S.setupDone && !Object.keys(S.exams).length) location.hash = '#/setup';
+  applyLook(); renderHello(); snowfall(); attachSnow(document.querySelector('header.top'), 'hdr');
   route();
 })();
 })();
