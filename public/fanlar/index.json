@@ -29,12 +29,7 @@
     "total": 455,
     "ready": true
   },
-  {
-    "id": "fan6",
-    "name": "6-fan",
-    "total": 0,
-    "ready": false
-  },
+{"id":"falsafa","name":"Falsafa","ready":true}
   {
     "id": "fan7",
     "name": "7-fan",
