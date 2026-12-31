@@ -35,11 +35,11 @@ def main():
     for i, q in enumerate(qs):
         q["id"] = i + 1
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    d = os.path.join(root, "fanlar", fid)
+    d = os.path.join(root, "private", "fanlar", fid)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "questions.json"), "w", encoding="utf-8") as f:
         json.dump(qs, f, ensure_ascii=False, separators=(",", ":"))
-    ip = os.path.join(root, "fanlar", "index.json")
+    ip = os.path.join(root, "public", "fanlar", "index.json")
     idx = json.load(open(ip, encoding="utf-8"))
     for s in idx:
         if s["id"] == fid:

@@ -1,1 +1,8 @@
-{ "cleanUrls": true }
+{
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "functions": {
+    "api/q.js": { "includeFiles": "private/**" },
+    "api/bot.js": { "includeFiles": "public/config.json" }
+  }
+}
