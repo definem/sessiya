@@ -13,10 +13,30 @@ const isAdmin = id => E.TG_ADMIN_ID && String(id) === String(E.TG_ADMIN_ID);
 const ddmmyyyy = iso => iso.split('-').reverse().join('.');
 const expiryOK = () => /^\d{4}-\d{2}-\d{2}$/.test(E.SESSIYA_EXPIRY || '');
 
-function help() {
+const SITE = 'https://sessiyaa.vercel.app';
+// /start va oddiy matn: faqat qisqa salomlashuv (to'lov ham, ma'lumot ham yo'q)
+function hello() {
+  return 'Assalomu alaykum! 👋 Bu DNT sessiya test saytining yordamchi boti.\n\nSayt haqida ma’lumot uchun /sayt ni bosing.\nTo‘lov tartibini ko‘rish uchun esa /tolov ni bosing.';
+}
+// /sayt: sayt haqida ma'lumot
+function about() {
   const c = cfg();
-  return `Salom! 👋\n\nTo‘liq kirish narxi: <b>${esc(c.price || '')}</b>\n\n` +
-    `1. Saytda «Kod kiritish» sahifasini oching va <b>qurilma raqamingizni</b> ko‘ring (masalan <code>K7M2-9QX4</code>).\n` +
+  return '<b>DNT sessiya testlari</b> 📚\n\n' +
+    '✅ 9 ta fan, imtihonda tushadigan savollar\n' +
+    '✅ Har testda 30 ta savol, takrorlanmaydi\n' +
+    '✅ Javob darhol yashil yoki qizil — yodlash uchun qulay\n' +
+    '✅ Xatolar ustida alohida ishlash rejimi\n' +
+    '✅ Statistika: qaysi fandan qanchalik tayyorsiz\n' +
+    '✅ Imtihon sanasi kiritilsa, qaysi fanga birinchi tayyorlanishni aytadi\n' +
+    '✅ Telefon va kompyuterga moslangan dizayn\n\n' +
+    'Har fandan 30 ta savol bepul sinab ko‘rish mumkin.\n' +
+    'Sayt: ' + esc(c.site || SITE);
+}
+// /tolov: to'lov tartibi
+function payInfo() {
+  const c = cfg();
+  return `To‘liq kirish narxi: <b>${esc(c.price || '')}</b>\n\n` +
+    `1. Saytda «To‘liq kirish» sahifasini oching va <b>qurilma raqamingizni</b> ko‘ring (masalan <code>K7M2-9QX4</code>).\n` +
     (c.pay ? `2. To‘lov qiling: ${esc(c.pay)}\n` : `2. To‘lov qiling.\n`) +
     `3. To‘lov chekini <b>rasm</b> qilib shu yerga yuboring, rasm tagiga qurilma raqamini yozing.\n\n` +
     `Tekshirilgach, kod shu yerga avtomatik keladi.`;
@@ -26,6 +46,8 @@ const say = (chat_id, text, extra) => tg('sendMessage', { chat_id, text, parse_m
 async function onMessage(m) {
   if (!m.chat || m.chat.type !== 'private' || !m.from) return;
   const chat = m.chat.id, text = (m.text || '').trim();
+  if (/^\/sayt\b/.test(text)) return say(chat, about());
+  if (/^\/tolov\b/.test(text)) return say(chat, payInfo());
   if (/^\/id\b/.test(text)) return say(chat, `Sizning Telegram ID: <code>${m.from.id}</code>`);
   // admin: qo'lda kod
   if (isAdmin(m.from.id) && /^\/kod\b/.test(text)) {
@@ -35,7 +57,7 @@ async function onMessage(m) {
   }
   const media = (m.photo && m.photo.length && { type: 'photo', file: m.photo[m.photo.length - 1].file_id }) ||
                 (m.document && { type: 'document', file: m.document.file_id });
-  if (!media) return say(chat, help());                          // oddiy matn: faqat avtomatik javob, adminga o'tmaydi
+  if (!media) return say(chat, hello());                          // oddiy matn: faqat avtomatik javob, adminga o'tmaydi
   const mt = (m.caption || '').toUpperCase().match(ID_RE);
   if (!mt) return say(chat, 'Rasm tagiga <b>qurilma raqamingizni</b> yozib qayta yuboring (masalan <code>K7M2-9QX4</code>). Raqamni saytdagi «Kod kiritish» sahifasidan olasiz.');
   const id = mt[1] + mt[2], who = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ');

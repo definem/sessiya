@@ -338,6 +338,12 @@ function viewSetup() {
   $app.innerHTML = h;
 }
 
+function botLink(name) {
+  const u = String(name).replace(/^@/, '').trim();
+  if (!/^[A-Za-z0-9_]{4,64}$/.test(u)) return '<b>' + esc(name) + '</b>';
+  return '<a href="https://t.me/' + u + '" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline">@' + u + '</a>';
+}
+
 function viewAccess(msg) {
   let h = `<h1>To‘liq kirish</h1>`;
   if (isFull()) h += `<div class="alert green"><b>Kirish faol</b>Kodingiz ${esc(fmtExp(ACCESS.exp))} kunigacha amal qiladi.</div><div class="btns"><a class="btn primary" href="#/">Fanlarga o‘tish</a></div>`;
@@ -348,7 +354,7 @@ function viewAccess(msg) {
     h += `<div class="card"><b>1. To‘lov qiling</b><p class="small" style="margin:6px 0 0">${esc(CONFIG.pay)}</p></div>
       <div class="card" style="margin-top:12px"><b>2. Qurilma raqamingizni yuboring</b>
         <div class="devid">${esc(devShow)}</div>
-        <p class="small" style="margin:0 0 10px">To‘lov chekini <b>rasm</b> qilib ${CONFIG.contact ? 'Telegram’da <b>' + esc(CONFIG.contact) + '</b> botiga' : 'botga'} yuboring va rasm tagiga shu raqamni yozing. Kod botning o‘zidan keladi.</p>
+        <p class="small" style="margin:0 0 10px">To‘lov chekini <b>rasm</b> qilib ${CONFIG.contact ? 'Telegram’da ' + botLink(CONFIG.contact) + ' botiga' : 'botga'} yuboring va rasm tagiga shu raqamni yozing. Kod botning o‘zidan keladi.</p>
         <button class="btn" data-act="copydev">Raqamni nusxalash</button></div>
       <div class="card" style="margin-top:12px"><b>3. Olgan kodingizni kiriting</b>
         <label class="f" style="margin-top:10px"><span class="inw"><input type="text" id="codein" placeholder="261231-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters"></span></label>
