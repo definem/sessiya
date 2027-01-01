@@ -116,7 +116,7 @@ function analyse(sb) {
   const planTxt = out.plan ? ` Bugun kamida ${Math.max(out.plan - doneToday, 0) || 'yana 1'} ta test ishlang (bugun ${doneToday} ta ishlagansiz).` : '';
   if (level === 'red') {
     out.short = 'Shoshilinch';
-    out.msg = `Bu fan imtihoniga juda oz qoldi (${left_}) — tayyorlanishingiz shart! Tayyorlik ${pct}%, ${R} ta savol hali o‘zlashtirilmagan.${planTxt}${weak}`;
+    out.msg = `Bu fan imtihoniga juda oz qoldi (${left_}) — tayyorlanishingiz shart! Tayyorlik ${pct}%.${planTxt}${weak}`;
   } else if (level === 'yellow') {
     out.short = tests === 0 ? 'Boshlanmagan' : 'E’tibor kerak';
     out.msg = tests === 0
@@ -169,7 +169,7 @@ function viewHome() {
     if (!sb.ready) { h += `<div class="card off"><h3>${esc(a.name)}</h3><div class="small">Savollar hali qo‘shilmagan</div></div>`; return; }
     h += `<a class="card" href="#/fan/${a.id}"><div class="row"><h3>${esc(a.name)}</h3>${chipFor(a)}</div>
       <div class="bar ${a.mastery >= .9 ? 'ok' : ''}"><i style="width:${Math.round(a.mastery * 100)}%"></i></div>
-      <div class="small">Tayyorlik ${pctS(a.mastery)} · ${a.ms}/${a.total} o‘zlashtirilgan · ${a.tests} ta test</div></a>`;
+      <div class="small">Tayyorlik ${pctS(a.mastery)} · ${a.tests} ta test ishlangan</div></a>`;
   });
   h += `</div>`;
   $app.innerHTML = h;
@@ -189,7 +189,7 @@ async function viewSubject(id) {
   h += `<div class="alert ${a.level === 'grey' ? 'info' : a.level}"><b>${esc(a.short || 'Maslahat')}${a.exam ? ' · ' + esc(fmtDate(a.exam)) : ''}</b>${esc(a.msg)}</div>`;
   h += `<div class="stats">
     <div class="stat"><b>${pctS(a.mastery)}</b><span>Tayyorlik</span></div>
-    <div class="stat"><b>${seen}/${a.total}</b><span>Ko‘rilgan savol</span></div>
+    <div class="stat"><b>${a.total ? Math.round(seen / a.total * 100) : 0}%</b><span>Ko‘rilgan savol</span></div>
     <div class="stat"><b>${a.tests}</b><span>Test ishlangan</span></div>
     <div class="stat"><b>${pctS(a.acc)}</b><span>Aniqlik</span></div></div>`;
   h += `<div class="btns">`;
@@ -197,7 +197,7 @@ async function viewSubject(id) {
     <a class="btn" href="#/yangi/${id}/normal">Yangi test boshlash</a>`;
   else h += `<a class="btn primary" href="#/test/${id}/normal">Yangi test (${PER_TEST} ta savol)</a>`;
   h += `<a class="btn ${mis ? '' : ''}" ${mis ? `href="#/yangi/${id}/xato"` : 'style="opacity:.45;pointer-events:none"'}>Xatolarim ustida ishlash (${mis})</a></div>`;
-  h += `<p class="hint">${s.unseen ? s.unseen.length : a.total} ta savol hali ko‘rilmagan — barcha ${a.total} ta savol tugamaguncha savollar takrorlanmaydi.</p>`;
+  h += `<p class="hint">Barcha savollar tugamaguncha savollar takrorlanmaydi.</p>`;
   h += `<h2>Imtihon vaqti</h2><div class="card">${examForm(id)}</div>`;
   $app.innerHTML = h;
 }
